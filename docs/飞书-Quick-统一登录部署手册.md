@@ -64,23 +64,42 @@ npx cdk deploy -c feishuAppId=cli_xxxxxxxxxxxx     # 用你的 App ID
 
 ## 4. 配置 Quick Desktop extension
 
-在 **Quick 管理控制台 → Extensions** 配置（不是在桌面 App 里）：
+⚠️ 这一步要在**两个不同的界面**里完成，很容易混淆：
 
-1. **Extension access** → 填入下列 6 项（取自第 2 步输出）：
+| 子步骤 | 在哪里做 |
+|--------|----------|
+| 4.1 填 6 项 OIDC 参数（Extension access） | **Quick 管理控制台**（Manage Quick）→ **Extensions** |
+| 4.2 Add extension → Create | **退出管理控制台，回到 Quick 应用程序端**（Web App 左侧导航 **更多 → 扩展**） |
 
-   | 字段 | 取值 |
-   |------|------|
-   | Issuer URL | `DesktopIssuerUrl` |
-   | Client ID | `DesktopClientId` |
-   | Authorization endpoint | `DesktopAuthEndpoint`（`.../prod/cognito/authorize`） |
-   | Token endpoint | `DesktopTokenEndpoint`（`.../prod/cognito/token`） |
-   | JWKS URI | `DesktopJwksUri` |
-   | Redirect URI | `http://localhost:18080` |
+都不是在 Quick Desktop 桌面 App 里配置。
 
-   > Auth/Token 端点照抄栈输出（`/cognito/*`），不要改成 Cognito 域直连。
+### 4.1 管理控制台：创建 Extension access
 
-2. **Extensions 页 → Add extension** → 选中上面的 access → **Create**。（只加 access 不 Create，Desktop 无法登录。）
-3. **从 Extensions 页重新下载桌面应用** 并安装（Create 之后下载的构建才带 SSO）。
+**Quick 管理控制台 → Extensions → Extension access**，填入下列 6 项（取自第 2 步输出）：
+
+| 字段 | 取值 |
+|------|------|
+| Issuer URL | `DesktopIssuerUrl` |
+| Client ID | `DesktopClientId` |
+| Authorization endpoint | `DesktopAuthEndpoint`（`.../prod/cognito/authorize`） |
+| Token endpoint | `DesktopTokenEndpoint`（`.../prod/cognito/token`） |
+| JWKS URI | `DesktopJwksUri` |
+| Redirect URI | `http://localhost:18080` |
+
+> Auth/Token 端点照抄栈输出（`/cognito/*`），不要改成 Cognito 域直连。
+
+### 4.2 应用程序端：Add extension → Create
+
+**退出 Quick 管理控制台**，切回 Quick 应用程序（Web App）界面，按下图操作：
+
+![在 Quick 应用程序端 更多 → 扩展 里添加 extension](./add_extendsions_on_web_app.png)
+
+1. 左侧导航栏底部 **更多（More）** → 菜单中选 **扩展（Extensions）**（上图红框）。
+2. 在扩展页点 **Add extension** → 选中 4.1 里创建的 access → **Create**。
+
+> 只在管理控制台建好 access、没有在应用程序端 Create，Quick Desktop 依然无法登录。
+> Create 生效后直接用已安装的 Quick Desktop 登录即可，**不需要重新下载桌面应用**
+> （桌面端安装包与 extension 配置无关，从哪里下载都一样）。
 
 ---
 
@@ -119,6 +138,8 @@ npx cdk deploy -c feishuAppId=cli_xxxxxxxxxxxx     # 用你的 App ID
 |------|------|
 | `feishu user has no email` | 未发布 `contact:user.email:readonly` + `contact:user.employee:readonly` 权限，或用户在通讯录没填任何邮箱，或应用可用范围不含该用户 |
 | Desktop 报 `invalid_scope` | Auth/Token 端点直连了 Cognito，改用 `/cognito/*` 端点 |
+| Desktop 登录页没有 SSO 入口 / 点了没反应 | 只在管理控制台建了 Extension access，漏了 **应用程序端 更多 → 扩展 → Add extension → Create**（见 4.2） |
+| 在管理控制台里找不到 Add extension 按钮 | Add extension 不在管理控制台，在 Quick 应用程序（Web App）的 **更多 → 扩展** 页 |
 | 用户不在可用范围 | 飞书后台把可用范围设为使用 Quick 的部门/成员 |
 | 换了飞书应用后 /token 失败 | 新 App Secret 不同，重跑 `set_feishu_secret.py` |
 | Quick 里重复用户 | 确认飞书邮箱与 Quick 用户邮箱完全一致，并开启 Email Syncing |
